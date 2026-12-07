@@ -3,138 +3,218 @@
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Gaon Ka CSC Admin</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#f1f5f9;font-family:Arial;color:#172033}
-header{background:#075d43;color:white;padding:22px}
-header h2{margin:0}
-main{max-width:900px;margin:auto;padding:16px}
-.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-.stat,.panel,.application{background:white;padding:17px;border-radius:12px;margin-bottom:14px}
-.stat h2{color:#087b55}
-.controls{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-input,select{padding:12px;border:1px solid #ddd;border-radius:8px;flex:1;min-width:130px}
-button{padding:11px 14px;background:#087b55;color:white;border:0;border-radius:8px;cursor:pointer}
-.delete{background:#c0392b}
-.application{border-left:4px solid #087b55}
-.application p{overflow-wrap:anywhere}
-.actions{display:flex;gap:8px;flex-wrap:wrap}
-.empty{text-align:center;padding:30px;color:#777}
-@media(min-width:600px){.stats{grid-template-columns:repeat(4,1fr)}}
+body{font-family:Arial,sans-serif;background:#f1f5f9;margin:0;padding:15px}
+.container{max-width:900px;margin:auto}
+.card{background:white;padding:18px;border-radius:12px;margin:12px 0;box-shadow:0 2px 8px #ddd}
+h2{color:#123b70}
+input,button,select{padding:12px;margin:6px 0;width:100%;box-sizing:border-box;border-radius:7px;border:1px solid #ccc;font-size:16px}
+button{background:#1455a0;color:white;border:0;cursor:pointer}
+.logout{background:#b91c1c}
+.application{border:1px solid #ddd;padding:12px;margin:12px 0;border-radius:9px;overflow-wrap:anywhere}
+.small{color:#555;font-size:14px}
+.hidden{display:none}
 </style>
 </head>
 <body>
-<header>
-<h2>🌿 Gaon Ka CSC</h2>
-<p>Admin Dashboard | आवेदन प्रबंधन</p>
-</header>
-<main>
-<h3>📊 Dashboard Overview</h3>
-<div class="stats">
-<div class="stat">कुल आवेदन<h2 id="total">0</h2></div>
-<div class="stat">Pending<h2 id="pending">0</h2></div>
-<div class="stat">Accepted<h2 id="accepted">0</h2></div>
-<div class="stat">Completed<h2 id="completed">0</h2></div>
+<div class="container">
+
+<h2>Gaon Ka CSC - Admin Panel</h2>
+
+<div class="card" id="loginBox">
+<h3>Admin Login</h3>
+<input type="email" id="email" placeholder="Admin Email">
+<input type="password" id="password" placeholder="Password">
+<button id="loginBtn">Login करें</button>
+<p id="loginMessage"></p>
 </div>
 
-<div class="panel">
-<h3>📋 ग्राहक आवेदन</h3>
-<div class="controls">
-<input id="search" placeholder="नाम या मोबाइल खोजें" oninput="render()">
-<select id="filter" onchange="render()">
-<option value="">सभी आवेदन</option>
-<option>Pending</option>
-<option>Accepted</option>
-<option>Rejected</option>
-<option>Completed</option>
-</select>
-</div>
-<button onclick="exportCSV()">रिपोर्ट डाउनलोड करें</button>
-<button onclick="render()">Refresh</button>
+<div id="dashboard" class="hidden">
+<div class="card">
+<h3>Admin Dashboard</h3>
+<p id="adminEmail"></p>
+<button id="refreshBtn">आवेदन Refresh करें</button>
+<button id="logoutBtn" class="logout">Logout</button>
 </div>
 
+<div class="card">
+<h3>ग्राहक आवेदन</h3>
+<p id="count">आवेदन लोड हो रहे हैं...</p>
 <div id="applications"></div>
-</main>
-<script>
-function getApps(){
-return JSON.parse(localStorage.getItem('gaonCSC')||'[]');
-}
-function safe(v){
-return String(v??'').replace(/[&<>"']/g,c=>({
-'&':'&amp;','<':'&lt;','>':'&gt;',
-'"':'&quot;',"'":'&#39;'
-}[c]));
-}
-function render(){
-let apps=getApps();
-document.getElementById('total').textContent=apps.length;
-document.getElementById('pending').textContent=apps.filter(a=>(a.status||'Pending')==='Pending').length;
-document.getElementById('accepted').textContent=apps.filter(a=>a.status==='Accepted').length;
-document.getElementById('completed').textContent=apps.filter(a=>a.status==='Completed').length;
-
-let q=document.getElementById('search').value.toLowerCase();
-let f=document.getElementById('filter').value;
-let filtered=apps.map((a,i)=>({...a,index:i})).filter(a=>
-[a.name,a.mobile,a.service].join(' ').toLowerCase().includes(q)&&
-(!f||(a.status||'Pending')===f)
-);
-let box=document.getElementById('applications');
-if(!filtered.length){
-box.innerHTML='<div class="empty">अभी कोई आवेदन उपलब्ध नहीं है।</div>';
-return;
-}
-box.innerHTML=filtered.map(a=>`
-<div class="application">
-<h3>आवेदन #${a.index+1}</h3>
-<p><b>सेवा:</b> ${safe(a.service)}</p>
-<p><b>नाम:</b> ${safe(a.name)}</p>
-<p><b>मोबाइल:</b> ${safe(a.mobile)}</p>
-<p><b>पता:</b> ${safe(a.address)}</p>
-<p><b>जानकारी:</b> ${safe(a.details)}</p>
-<p><b>तारीख:</b> ${safe(a.date)}</p>
-<p><b>स्थिति:</b> ${safe(a.status||'Pending')}</p>
-<div class="actions">
-<select onchange="updateStatus(${a.index},this.value)">
-${['Pending','Accepted','Rejected','Completed'].map(s=>
-`<option ${((a.status||'Pending')===s)?'selected':''}>${s}</option>`
-).join('')}
-</select>
-<button class="delete" onclick="removeApp(${a.index})">Delete</button>
 </div>
-</div>`).join('');
+</div>
+
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+
+import {
+ getFirestore,
+ collection,
+ getDocs,
+ updateDoc,
+ doc,
+ deleteDoc
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+import {
+ getAuth,
+ signInWithEmailAndPassword,
+ onAuthStateChanged,
+ signOut
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+
+const firebaseConfig = {
+ apiKey: "AIzaSyBF5tXaHzpq2jMVxhhjfn9grRPDL9eI_2o",
+ authDomain: "gaon-ka-csc.firebaseapp.com",
+ projectId: "gaon-ka-csc",
+ storageBucket: "gaon-ka-csc.firebasestorage.app",
+ messagingSenderId: "338883535768",
+ appId: "1:338883535768:web:4a07b76ae6a3781d1e01ed"
+};
+
+const ADMIN_UID = "gFj3hLfWmPZ3QSwTRrJqnabg90h1";
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
+
+const loginBox = document.getElementById("loginBox");
+const dashboard = document.getElementById("dashboard");
+const loginMessage = document.getElementById("loginMessage");
+const applicationsBox = document.getElementById("applications");
+
+document.getElementById("loginBtn").onclick = async () => {
+ const email = document.getElementById("email").value.trim();
+ const password = document.getElementById("password").value;
+
+ loginMessage.innerText = "Login हो रहा है...";
+
+ try {
+  await signInWithEmailAndPassword(auth,email,password);
+ } catch(error) {
+  loginMessage.innerText = "Login असफल: " + error.message;
+ }
+};
+
+onAuthStateChanged(auth, async user => {
+ if(user && user.uid === ADMIN_UID) {
+  loginBox.classList.add("hidden");
+  dashboard.classList.remove("hidden");
+  document.getElementById("adminEmail").innerText = user.email;
+  await loadApplications();
+ } else {
+  dashboard.classList.add("hidden");
+  loginBox.classList.remove("hidden");
+
+  if(user && user.uid !== ADMIN_UID) {
+   loginMessage.innerText = "इस Account को Admin अनुमति नहीं है।";
+   await signOut(auth);
+  }
+ }
+});
+
+document.getElementById("logoutBtn").onclick = () => signOut(auth);
+
+document.getElementById("refreshBtn").onclick = loadApplications;
+
+async function loadApplications() {
+ applicationsBox.innerHTML = "आवेदन लोड हो रहे हैं...";
+ document.getElementById("count").innerText = "";
+
+ try {
+  const snapshot = await getDocs(collection(db,"applications"));
+
+  applicationsBox.innerHTML = "";
+  document.getElementById("count").innerText =
+   "कुल आवेदन: " + snapshot.size;
+
+  if(snapshot.empty) {
+   applicationsBox.innerText = "अभी कोई आवेदन नहीं है।";
+   return;
+  }
+
+  snapshot.forEach(item => {
+   const data = item.data();
+   const card = document.createElement("div");
+   card.className = "application";
+
+   const heading = document.createElement("h3");
+   heading.textContent = data.name || "नाम उपलब्ध नहीं";
+   card.appendChild(heading);
+
+   const fields = [
+    ["सेवा",data.service],
+    ["मोबाइल",data.mobile],
+    ["पता",data.address],
+    ["विवरण",data.details],
+    ["तारीख",data.date],
+    ["स्थिति",data.status]
+   ];
+
+   fields.forEach(([label,value]) => {
+    const p = document.createElement("p");
+    p.textContent = label + ": " + (value || "-");
+    card.appendChild(p);
+   });
+
+   const select = document.createElement("select");
+
+   ["Pending","Accepted","Rejected","Completed"].forEach(status => {
+    const option = document.createElement("option");
+    option.value = status;
+    option.textContent = status;
+    if(data.status === status) option.selected = true;
+    select.appendChild(option);
+   });
+
+   card.appendChild(select);
+
+   const updateButton = document.createElement("button");
+   updateButton.textContent = "स्थिति बदलें";
+
+   updateButton.onclick = async () => {
+    try {
+     await updateDoc(doc(db,"applications",item.id),{
+      status:select.value
+     });
+     alert("स्थिति अपडेट हो गई।");
+     await loadApplications();
+    } catch(error) {
+     alert("अपडेट नहीं हुआ: " + error.message);
+    }
+   };
+
+   card.appendChild(updateButton);
+
+   const deleteButton = document.createElement("button");
+   deleteButton.textContent = "आवेदन Delete करें";
+   deleteButton.className = "logout";
+
+   deleteButton.onclick = async () => {
+    if(confirm("क्या आप यह आवेदन हटाना चाहते हैं?")) {
+     try {
+      await deleteDoc(doc(db,"applications",item.id));
+      alert("आवेदन हटा दिया गया।");
+      await loadApplications();
+     } catch(error) {
+      alert("Delete नहीं हुआ: " + error.message);
+     }
+    }
+   };
+
+   card.appendChild(deleteButton);
+   applicationsBox.appendChild(card);
+  });
+
+ } catch(error) {
+  applicationsBox.innerText =
+   "आवेदन लोड नहीं हुए: " + error.message;
+ }
 }
-function updateStatus(i,s){
-let a=getApps();
-if(!a[i])return;
-a[i].status=s;
-localStorage.setItem('gaonCSC',JSON.stringify(a));
-render();
-}
-function removeApp(i){
-if(!confirm('क्या आवेदन हटाना है?'))return;
-let a=getApps();
-a.splice(i,1);
-localStorage.setItem('gaonCSC',JSON.stringify(a));
-render();
-}
-function exportCSV(){
-let a=getApps();
-if(!a.length){alert('कोई आवेदन नहीं है');return;}
-let keys=['service','name','mobile','address','details','date','status'];
-let csv=[keys,...a.map(x=>keys.map(k=>x[k]||''))]
-.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(','))
-.join('\r\n');
-let blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
-let url=URL.createObjectURL(blob);
-let link=document.createElement('a');
-link.href=url;
-link.download='Gaon-Ka-CSC-Report.csv';
-link.click();
-URL.revokeObjectURL(url);
-}
-render();
 </script>
 </body>
 </html>
