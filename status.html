@@ -1,1 +1,167 @@
 
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gaon Ka CSC - आवेदन स्थिति</title>
+<style>
+body{font-family:Arial;background:#eef3f8;margin:0;padding:20px}
+.box{max-width:450px;margin:30px auto;background:white;padding:22px;border-radius:14px;box-shadow:0 3px 12px #ddd}
+h2{text-align:center;color:#174b83}
+input,button{width:100%;padding:13px;margin:9px 0;box-sizing:border-box;border-radius:7px;font-size:16px}
+input{border:1px solid #bbb}
+button{background:#1455a0;color:white;border:0}
+#result{margin-top:15px;line-height:1.7;overflow-wrap:anywhere}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="box">
+<h2>Gaon Ka CSC</h2>
+<h3>अपने आवेदन की स्थिति देखें</h3>
+
+<input id="mobile" type="tel" maxlength="10"
+placeholder="10 अंकों का मोबाइल नंबर">
+
+<div id="recaptcha-container"></div>
+<button id="sendOtp">OTP भेजें</button>
+
+<div id="otpSection" class="hidden">
+<input id="otp" type="text" inputmode="numeric"
+placeholder="OTP दर्ज करें">
+<button id="verifyOtp">OTP सत्यापित करें</button>
+</div>
+
+<div id="result"></div>
+</div>
+
+<script type="module">
+import {initializeApp}
+from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+
+import {
+getAuth,
+RecaptchaVerifier,
+signInWithPhoneNumber
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+
+import {
+getFirestore,
+collection,
+query,
+where,
+getDocs
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+const firebaseConfig = {
+apiKey: "AIzaSyBF5tXaHzpq2jMVxhhjfn9grRPDL9eI_2o",
+authDomain: "gaon-ka-csc.firebaseapp.com",
+projectId: "gaon-ka-csc",
+storageBucket: "gaon-ka-csc.firebasestorage.app",
+messagingSenderId: "338883535768",
+appId: "1:338883535768:web:4a07b76ae6a3781d1e01ed"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+let confirmationResult;
+let verifier;
+
+const result = document.getElementById("result");
+
+document.getElementById("sendOtp").onclick = async () => {
+const mobile = document.getElementById("mobile").value.trim();
+
+if(!/^[0-9]{10}$/.test(mobile)){
+result.innerText = "कृपया सही 10 अंकों का मोबाइल नंबर डालें।";
+return;
+}
+
+try{
+result.innerText = "OTP भेजा जा रहा है...";
+
+verifier = new RecaptchaVerifier(
+auth,
+"recaptcha-container",
+{size:"normal"}
+);
+
+confirmationResult = await signInWithPhoneNumber(
+auth,
+"+91" + mobile,
+verifier
+);
+
+document.getElementById("otpSection").classList.remove("hidden");
+result.innerText = "OTP भेज दिया गया है।";
+
+}catch(error){
+result.innerText = "OTP Error: " + error.message;
+if(verifier) verifier.clear();
+verifier = null;
+}
+};
+
+document.getElementById("verifyOtp").onclick = async () => {
+const otp = document.getElementById("otp").value.trim();
+const mobile = document.getElementById("mobile").value.trim();
+
+if(!otp){
+result.innerText = "OTP दर्ज करें।";
+return;
+}
+
+try{
+result.innerText = "OTP सत्यापित हो रहा है...";
+
+await confirmationResult.confirm(otp);
+
+const q = query(
+collection(db,"applications"),
+where("mobile","==",mobile)
+);
+
+const snapshot = await getDocs(q);
+
+result.innerHTML = "";
+
+if(snapshot.empty){
+result.innerText = "इस मोबाइल नंबर से कोई आवेदन नहीं मिला।";
+return;
+}
+
+const heading = document.createElement("h3");
+heading.textContent = "आपके आवेदन";
+result.appendChild(heading);
+
+snapshot.forEach(item => {
+const data = item.data();
+const card = document.createElement("div");
+card.style.border = "1px solid #ccc";
+card.style.padding = "12px";
+card.style.margin = "10px 0";
+card.style.borderRadius = "8px";
+
+[
+"सेवा: " + (data.service || "-"),
+"तारीख: " + (data.date || "-"),
+"स्थिति: " + (data.status || "Pending")
+].forEach(line => {
+const p = document.createElement("p");
+p.textContent = line;
+card.appendChild(p);
+});
+
+result.appendChild(card);
+});
+
+}catch(error){
+result.innerText = "सत्यापन या आवेदन देखने में समस्या: " + error.message;
+}
+};
+</script>
+</body>
+</html>
