@@ -99,5 +99,27 @@ document.getElementById('result').innerText='आवेदन इस डिवा
 e.target.reset();
 }
 </script>
+  <script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+  import { getFirestore, collection, addDoc, getDocs, updateDoc, doc, deleteDoc } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyBF5tXaHzpq2jMVxhhjfn9grRPDL9eI_2o",
+    authDomain: "gaon-ka-csc.firebaseapp.com",
+    projectId: "gaon-ka-csc",
+    storageBucket: "gaon-ka-csc.firebasestorage.app",
+    messagingSenderId: "338883535768",
+    appId: "1:338883535768:web:4a07b76ae6a3781d1e01ed"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  window.db = db;
+  window.firebaseCollection = collection;
+  window.firebaseAddDoc = addDoc;
+
+  console.log("Gaon Ka CSC Firebase Connected");
+  </script>
 </body>
 </html>
