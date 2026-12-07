@@ -1,1 +1,140 @@
 
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gaon Ka CSC Admin</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f9;font-family:Arial;color:#172033}
+header{background:#075d43;color:white;padding:22px}
+header h2{margin:0}
+main{max-width:900px;margin:auto;padding:16px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.stat,.panel,.application{background:white;padding:17px;border-radius:12px;margin-bottom:14px}
+.stat h2{color:#087b55}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+input,select{padding:12px;border:1px solid #ddd;border-radius:8px;flex:1;min-width:130px}
+button{padding:11px 14px;background:#087b55;color:white;border:0;border-radius:8px;cursor:pointer}
+.delete{background:#c0392b}
+.application{border-left:4px solid #087b55}
+.application p{overflow-wrap:anywhere}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.empty{text-align:center;padding:30px;color:#777}
+@media(min-width:600px){.stats{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<header>
+<h2>🌿 Gaon Ka CSC</h2>
+<p>Admin Dashboard | आवेदन प्रबंधन</p>
+</header>
+<main>
+<h3>📊 Dashboard Overview</h3>
+<div class="stats">
+<div class="stat">कुल आवेदन<h2 id="total">0</h2></div>
+<div class="stat">Pending<h2 id="pending">0</h2></div>
+<div class="stat">Accepted<h2 id="accepted">0</h2></div>
+<div class="stat">Completed<h2 id="completed">0</h2></div>
+</div>
+
+<div class="panel">
+<h3>📋 ग्राहक आवेदन</h3>
+<div class="controls">
+<input id="search" placeholder="नाम या मोबाइल खोजें" oninput="render()">
+<select id="filter" onchange="render()">
+<option value="">सभी आवेदन</option>
+<option>Pending</option>
+<option>Accepted</option>
+<option>Rejected</option>
+<option>Completed</option>
+</select>
+</div>
+<button onclick="exportCSV()">रिपोर्ट डाउनलोड करें</button>
+<button onclick="render()">Refresh</button>
+</div>
+
+<div id="applications"></div>
+</main>
+<script>
+function getApps(){
+return JSON.parse(localStorage.getItem('gaonCSC')||'[]');
+}
+function safe(v){
+return String(v??'').replace(/[&<>"']/g,c=>({
+'&':'&amp;','<':'&lt;','>':'&gt;',
+'"':'&quot;',"'":'&#39;'
+}[c]));
+}
+function render(){
+let apps=getApps();
+document.getElementById('total').textContent=apps.length;
+document.getElementById('pending').textContent=apps.filter(a=>(a.status||'Pending')==='Pending').length;
+document.getElementById('accepted').textContent=apps.filter(a=>a.status==='Accepted').length;
+document.getElementById('completed').textContent=apps.filter(a=>a.status==='Completed').length;
+
+let q=document.getElementById('search').value.toLowerCase();
+let f=document.getElementById('filter').value;
+let filtered=apps.map((a,i)=>({...a,index:i})).filter(a=>
+[a.name,a.mobile,a.service].join(' ').toLowerCase().includes(q)&&
+(!f||(a.status||'Pending')===f)
+);
+let box=document.getElementById('applications');
+if(!filtered.length){
+box.innerHTML='<div class="empty">अभी कोई आवेदन उपलब्ध नहीं है।</div>';
+return;
+}
+box.innerHTML=filtered.map(a=>`
+<div class="application">
+<h3>आवेदन #${a.index+1}</h3>
+<p><b>सेवा:</b> ${safe(a.service)}</p>
+<p><b>नाम:</b> ${safe(a.name)}</p>
+<p><b>मोबाइल:</b> ${safe(a.mobile)}</p>
+<p><b>पता:</b> ${safe(a.address)}</p>
+<p><b>जानकारी:</b> ${safe(a.details)}</p>
+<p><b>तारीख:</b> ${safe(a.date)}</p>
+<p><b>स्थिति:</b> ${safe(a.status||'Pending')}</p>
+<div class="actions">
+<select onchange="updateStatus(${a.index},this.value)">
+${['Pending','Accepted','Rejected','Completed'].map(s=>
+`<option ${((a.status||'Pending')===s)?'selected':''}>${s}</option>`
+).join('')}
+</select>
+<button class="delete" onclick="removeApp(${a.index})">Delete</button>
+</div>
+</div>`).join('');
+}
+function updateStatus(i,s){
+let a=getApps();
+if(!a[i])return;
+a[i].status=s;
+localStorage.setItem('gaonCSC',JSON.stringify(a));
+render();
+}
+function removeApp(i){
+if(!confirm('क्या आवेदन हटाना है?'))return;
+let a=getApps();
+a.splice(i,1);
+localStorage.setItem('gaonCSC',JSON.stringify(a));
+render();
+}
+function exportCSV(){
+let a=getApps();
+if(!a.length){alert('कोई आवेदन नहीं है');return;}
+let keys=['service','name','mobile','address','details','date','status'];
+let csv=[keys,...a.map(x=>keys.map(k=>x[k]||''))]
+.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(','))
+.join('\r\n');
+let blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
+let url=URL.createObjectURL(blob);
+let link=document.createElement('a');
+link.href=url;
+link.download='Gaon-Ka-CSC-Report.csv';
+link.click();
+URL.revokeObjectURL(url);
+}
+render();
+</script>
+</body>
+</html>
