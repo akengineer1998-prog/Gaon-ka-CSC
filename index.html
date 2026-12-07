@@ -1,1 +1,103 @@
 
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gaon Ka CSC</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6fb;font-family:Arial;color:#172033}
+header{background:#087b55;color:white;padding:24px 18px}
+header h2{margin:0}
+header p{margin-bottom:0}
+main{max-width:700px;margin:auto;padding:16px}
+.welcome,.service,.form{background:white;padding:17px;border-radius:13px;margin-bottom:14px}
+.welcome h3{color:#087b55}
+h3{margin-top:12px}
+.search,input,textarea{width:100%;padding:13px;border:1px solid #ddd;border-radius:9px;margin:8px 0}
+.services{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.service{text-align:center;padding:14px 7px}
+.emoji{font-size:29px}
+.service p{font-size:14px;font-weight:bold;min-height:34px}
+button{background:#087b55;color:white;border:0;border-radius:8px;padding:11px 15px;cursor:pointer}
+.service button{width:100%}
+.form button{width:100%;font-size:16px}
+footer{text-align:center;padding:20px;color:#777}
+</style>
+</head>
+<body>
+<header>
+<h2>🌿 Gaon Ka CSC</h2>
+<p>आपकी अपनी डिजिटल सेवा केंद्र</p>
+</header>
+<main>
+<div class="welcome">
+<h3>नमस्कार! स्वागत है 🙏</h3>
+<p>सभी सरकारी एवं ऑनलाइन सेवाओं के लिए आवेदन करें।</p>
+</div>
+<input class="search" id="search" placeholder="सेवा खोजें..." oninput="filterServices()">
+<h3>हमारी सेवाएँ</h3>
+<div class="services" id="services">
+<div class="service"><div class="emoji">🪪</div><p>आधार प्रिंट / अपडेट सहायता</p><button onclick="choose('आधार प्रिंट / अपडेट सहायता')">Apply Now</button></div>
+<div class="service"><div class="emoji">💳</div><p>PAN कार्ड आवेदन</p><button onclick="choose('PAN कार्ड आवेदन')">Apply Now</button></div>
+<div class="service"><div class="emoji">📄</div><p>आय प्रमाणपत्र</p><button onclick="choose('आय प्रमाणपत्र')">Apply Now</button></div>
+<div class="service"><div class="emoji">📜</div><p>जाति प्रमाणपत्र</p><button onclick="choose('जाति प्रमाणपत्र')">Apply Now</button></div>
+<div class="service"><div class="emoji">🏠</div><p>निवास प्रमाणपत्र</p><button onclick="choose('निवास प्रमाणपत्र')">Apply Now</button></div>
+<div class="service"><div class="emoji">📝</div><p>सरकारी ऑनलाइन फॉर्म</p><button onclick="choose('सरकारी ऑनलाइन फॉर्म')">Apply Now</button></div>
+<div class="service"><div class="emoji">⚡</div><p>बिजली बिल भुगतान</p><button onclick="choose('बिजली बिल भुगतान')">Apply Now</button></div>
+<div class="service"><div class="emoji">📱</div><p>मोबाइल / DTH रिचार्ज</p><button onclick="choose('मोबाइल / DTH रिचार्ज')">Apply Now</button></div>
+<div class="service"><div class="emoji">🏦</div><p>AEPS सहायता</p><button onclick="choose('AEPS सहायता')">Apply Now</button></div>
+<div class="service"><div class="emoji">🚆</div><p>ट्रेन टिकट सहायता</p><button onclick="choose('ट्रेन टिकट सहायता')">Apply Now</button></div>
+<div class="service"><div class="emoji">✈️</div><p>पासपोर्ट सहायता</p><button onclick="choose('पासपोर्ट सहायता')">Apply Now</button></div>
+<div class="service"><div class="emoji">☎️</div><p>शिकायत / ग्राहक सहायता</p><button onclick="choose('शिकायत / ग्राहक सहायता')">Apply Now</button></div>
+</div>
+<div class="form" id="application">
+<h3>📋 आवेदन फॉर्म</h3>
+<form onsubmit="submitForm(event)">
+<label>चुनी गई सेवा</label>
+<input id="service" required placeholder="सेवा">
+<label>ग्राहक का नाम</label>
+<input id="name" required placeholder="पूरा नाम">
+<label>मोबाइल नंबर</label>
+<input id="mobile" required type="tel" pattern="[0-9]{10}" placeholder="10 अंकों का नंबर">
+<label>गाँव / पता</label>
+<textarea id="address" required placeholder="पूरा पता"></textarea>
+<label>अन्य जानकारी</label>
+<textarea id="details" placeholder="आवेदन संबंधी जानकारी"></textarea>
+<button type="submit">आवेदन जमा करें</button>
+</form>
+<p id="result"></p>
+</div>
+</main>
+<footer>© 2026 Gaon Ka CSC</footer>
+<script>
+function choose(s){
+document.getElementById('service').value=s;
+document.getElementById('application').scrollIntoView({behavior:'smooth'});
+}
+function filterServices(){
+let q=document.getElementById('search').value.toLowerCase();
+document.querySelectorAll('.service').forEach(x=>{
+x.style.display=x.innerText.toLowerCase().includes(q)?'block':'none';
+});
+}
+function submitForm(e){
+e.preventDefault();
+let a=JSON.parse(localStorage.getItem('gaonCSC')||'[]');
+a.push({
+service:document.getElementById('service').value,
+name:document.getElementById('name').value,
+mobile:document.getElementById('mobile').value,
+address:document.getElementById('address').value,
+details:document.getElementById('details').value,
+date:new Date().toLocaleString('hi-IN'),
+status:'Pending'
+});
+localStorage.setItem('gaonCSC',JSON.stringify(a));
+document.getElementById('result').innerText='आवेदन इस डिवाइस पर सेव हो गया।';
+e.target.reset();
+}
+</script>
+</body>
+</html>
