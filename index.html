@@ -82,22 +82,42 @@ document.querySelectorAll('.service').forEach(x=>{
 x.style.display=x.innerText.toLowerCase().includes(q)?'block':'none';
 });
 }
-function submitForm(e){
-e.preventDefault();
-let a=JSON.parse(localStorage.getItem('gaonCSC')||'[]');
-a.push({
-service:document.getElementById('service').value,
-name:document.getElementById('name').value,
-mobile:document.getElementById('mobile').value,
-address:document.getElementById('address').value,
-details:document.getElementById('details').value,
-date:new Date().toLocaleString('hi-IN'),
-status:'Pending'
-});
-localStorage.setItem('gaonCSC',JSON.stringify(a));
-document.getElementById('result').innerText='आवेदन इस डिवाइस पर सेव हो गया।';
-e.target.reset();
+
+async function submitForm(e) {
+  e.preventDefault();
+
+  const application = {
+    service: document.getElementById('service').value,
+    name: document.getElementById('name').value,
+    mobile: document.getElementById('mobile').value,
+    address: document.getElementById('address').value,
+    details: document.getElementById('details').value,
+    date: new Date().toLocaleString('hi-IN'),
+    status: 'Pending'
+  };
+
+  let a = JSON.parse(localStorage.getItem('gaonCSC') || '[]');
+  a.push(application);
+  localStorage.setItem('gaonCSC', JSON.stringify(a));
+
+  try {
+    await window.firebaseAddDoc(
+      window.firebaseCollection(window.db, 'applications'),
+      application
+    );
+
+    document.getElementById('result').innerText =
+      'आपका आवेदन सफलतापूर्वक जमा हो गया।';
+
+    e.target.reset();
+
+  } catch (error) {
+    console.error(error);
+    document.getElementById('result').innerText =
+      'Firebase में आवेदन जमा नहीं हुआ। कृपया एडमिन से संपर्क करें।';
+  }
 }
+  
 </script>
   <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
