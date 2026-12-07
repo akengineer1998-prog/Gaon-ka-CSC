@@ -1,7 +1,9 @@
 
 <!DOCTYPE html>
 <html lang="hi">
-<head>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#087a3e">
+  <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gaon Ka CSC</title>
@@ -140,6 +142,15 @@ async function submitForm(e) {
   window.firebaseAddDoc = addDoc;
 
   console.log("Gaon Ka CSC Firebase Connected");
+  </script>
+  <script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js")
+      .then(() => console.log("PWA Ready"))
+      .catch(error => console.log("PWA Error:", error));
+  });
+}
   </script>
 </body>
   <a href="https://wa.me/916397486657?text=Namaste%2C%20mujhe%20Gaon%20Ka%20CSC%20seva%20ke%20baare%20mein%20jaankari%20chahiye."
